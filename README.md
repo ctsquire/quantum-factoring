@@ -1,5 +1,11 @@
 # quantum-factoring
 
+[![CI](https://github.com/ctsquire/quantum-factoring/actions/workflows/ci.yml/badge.svg)](https://github.com/ctsquire/quantum-factoring/actions/workflows/ci.yml)
+![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)
+![Q#](https://img.shields.io/badge/Q%23-QDK%201.x-purple)
+![mypy strict](https://img.shields.io/badge/mypy-strict-success)
+![Licence: MIT](https://img.shields.io/badge/licence-MIT-green)
+
 **Shor's algorithm in Q#: factoring 15 on a simulated quantum computer, and why the internet is moving to post-quantum cryptography.**
 
 ```
@@ -27,23 +33,68 @@ Factoring N reduces to **period finding**. Pick a number `a` that shares no fact
 
 **The quantum step.** The operator `U|y⟩ = |a·y mod N⟩` has eigenvalues `e^(2πi·s/r)`. Quantum phase estimation puts an 8-qubit counting register into superposition, applies `U^(2ʲ)` controlled on counting qubit `j`, and runs an inverse quantum Fourier transform. Measuring then gives `m` with `m / 256 ≈ s / r`. Interference across the superposition reveals the period without computing `aˣ` one value at a time. That is the part no known classical algorithm can do efficiently for large N.
 
-**A shortcut that only works for N = 15.** Multiplying by 2, 4 or 8 mod 15 just rotates the bits of a 4-bit number. Multiplying by `15 − k` is the same as multiplying by `k` and then flipping every bit. So `MultiplyModFifteen` needs only SWAP and X gates rather than a full reversible arithmetic circuit. Factoring a general N needs real modular arithmetic. That is most of the engineering in a full-scale implementation, and it is the next thing to add here.
+**A shortcut that only works for N = 15.** Multiplying by 2, 4 or 8 mod 15 just rotates the bits of a 4-bit number. Multiplying by `15 − k` is the same as multiplying by `k` and then flipping every bit. So `MultiplyModFifteen` in [`Shor.qs`](quantum_factoring/qsharp/src/Shor.qs) needs only SWAP and X gates rather than a full reversible arithmetic circuit. Factoring a general N needs real modular arithmetic. That is most of the engineering in a full-scale implementation, and it is the next thing to add here.
+
+## Project layout
+
+```
+quantum_factoring/
+├── qsharp/
+│   ├── qsharp.json         Q# project manifest
+│   └── src/
+│       ├── Shor.qs         the algorithm: phase estimation, QFT, modular multiplier
+│       └── Tests.qs        Q# tests for each quantum operation
+├── classical.py            typed Python version of the classical steps
+└── experiment.py           command-line interface around the Q# simulator
+tests/
+├── test_classical.py       unit tests for the classical maths
+├── test_experiment.py      CLI tests with the simulator stubbed out
+└── test_qsharp.py          runs the Q# tests and checks Q# results against Python
+```
 
 ## Running it
 
-You need the [Azure Quantum Development Kit](https://learn.microsoft.com/azure/quantum/install-overview-qdk) (QDK 1.x).
-
-**In VS Code.** Install the *Azure Quantum Development Kit* extension, open this folder, open `src/Shor.qs`, and click **Run** above `Main`. The attempts and factors appear in the debug console.
-
-**From Python.**
+Needs Python 3.10+ and the [Azure Quantum Development Kit](https://learn.microsoft.com/azure/quantum/install-overview-qdk) (QDK 1.x), which `pip` installs as the `qsharp` package.
 
 ```bash
-pip install qsharp
-python run_experiment.py            # base a = 7, 500 shots
-python run_experiment.py 2 1000     # base a = 2, 1000 shots
+pip install -e ".[dev]"
+python -m quantum_factoring factor                              # run Shor's algorithm once
+python -m quantum_factoring experiment --base 7 --shots 500     # histogram of the quantum step
 ```
 
-`run_experiment.py` runs only the quantum step many times, prints a histogram of measured phases, and shows which measurements lead to the factors.
+**In VS Code.** Install the *Azure Quantum Development Kit* extension, open `quantum_factoring/qsharp/src/Shor.qs`, and click **Run** above `Main`. The attempts and factors appear in the debug console.
+
+## Tests and checks
+
+```bash
+pytest          # unit tests, plus the Q# tests on the simulator
+mypy            # strict type checking
+ruff check .    # linting
+```
+
+The Q# tests check each quantum building block on the simulator:
+
+- **The multiplier:** gives `b·y mod 15` for every base and input.
+- **The controlled multiplier:** acts only when its control qubit is on.
+- **The adjoint multiplier:** undoes the multiplier.
+- **The QFT:** matches its mathematical definition.
+- **Phase estimation:** only returns multiples of `256 / r`.
+
+The Python tests:
+
+- check that the Q# continued-fraction code agrees with the Python version for all 256 possible measurements
+- check that the measurement distribution has the expected peaks
+- run the full algorithm end to end
+
+## CI/CD
+
+GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) runs on every push and pull request:
+
+1. **Lint and type-check:** `ruff` (lint and format) and `mypy --strict`.
+2. **Tests:** the full suite, including the Q# simulator tests, on Python 3.10, 3.12 and 3.13. The job fails if any test is skipped, so the Q# tests can't silently drop out.
+3. **Build:** builds the wheel, checks that it contains the Q# sources, installs it in a clean environment and runs it.
+
+Pushing a version tag (`v0.1.0`) triggers [`release.yml`](.github/workflows/release.yml). It reruns the whole pipeline and publishes a GitHub Release with the built package. Dependabot keeps the Actions and Python dependencies up to date.
 
 ## What to expect
 

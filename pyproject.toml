@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quantum-factoring"
+version = "0.1.0"
+description = "Shor's algorithm in Q#: factoring 15 on a simulated quantum computer."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Callum Squire" }]
+requires-python = ">=3.10"
+dependencies = ["qsharp>=1.10"]
+keywords = ["quantum computing", "qsharp", "shor", "post-quantum cryptography"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Topic :: Security :: Cryptography",
+    "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "mypy>=1.10", "ruff>=0.6"]
+
+[project.scripts]
+quantum-factoring = "quantum_factoring.experiment:main"
+
+[project.urls]
+Repository = "https://github.com/ctsquire/quantum-factoring"
+
+[tool.setuptools]
+packages = ["quantum_factoring"]
+
+[tool.setuptools.package-data]
+quantum_factoring = ["py.typed", "qsharp/qsharp.json", "qsharp/src/*.qs"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = ["quantum: runs Q# code on the QDK simulator (needs the qsharp package)"]
+
+[tool.mypy]
+strict = true
+files = ["quantum_factoring", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["qsharp", "qsharp.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "ANN", "PT"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # allow maths symbols (≡, ×, −) in strings and comments
