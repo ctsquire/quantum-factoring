@@ -1,5 +1,7 @@
 # quantum-factoring
 
+> **Archived.** This was a first, textbook exercise (Shor's algorithm factoring 15). My current quantum work is in **[quantum-reality-checks](https://github.com/ctsquire/quantum-reality-checks)**, which asks whether quantum computers actually beat classical ones for real data jobs, and when.
+
 [![CI](https://github.com/ctsquire/quantum-factoring/actions/workflows/ci.yml/badge.svg)](https://github.com/ctsquire/quantum-factoring/actions/workflows/ci.yml)
 ![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)
 ![Q#](https://img.shields.io/badge/Q%23-QDK%201.x-purple)
